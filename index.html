@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conflicto Irán — Últimas noticias</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f4f4f0;
+    color: #1a1a1a;
+    min-height: 100vh;
+  }
+
+  header {
+    background: #1a1a2e;
+    color: #fff;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 2px solid #c0392b;
+  }
+
+  .header-left { display: flex; align-items: center; gap: 10px; }
+
+  .live-dot {
+    width: 8px; height: 8px;
+    background: #e74c3c;
+    border-radius: 50%;
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  header h1 { font-size: 15px; font-weight: 600; letter-spacing: 0.02em; }
+  header .subtitle { font-size: 12px; color: #aaa; margin-top: 2px; }
+
+  .header-right { display: flex; align-items: center; gap: 10px; }
+
+  #timer-display {
+    font-size: 12px;
+    color: #aaa;
+    min-width: 80px;
+    text-align: right;
+  }
+
+  #refresh-btn {
+    background: transparent;
+    border: 1px solid #555;
+    color: #ccc;
+    border-radius: 5px;
+    padding: 5px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  #refresh-btn:hover { background: #333; border-color: #888; color: #fff; }
+  #refresh-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .api-key-bar {
+    background: #fff3cd;
+    border-bottom: 1px solid #ffc107;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .api-key-bar label { color: #856404; font-weight: 500; white-space: nowrap; }
+  .api-key-bar input {
+    flex: 1;
+    border: 1px solid #ffc107;
+    border-radius: 5px;
+    padding: 5px 10px;
+    font-size: 13px;
+    font-family: monospace;
+    background: #fffdf0;
+  }
+  .api-key-bar button {
+    background: #856404;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    padding: 6px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .api-key-bar button:hover { background: #6c5103; }
+  .api-key-bar.hidden { display: none; }
+
+  .container { max-width: 800px; margin: 0 auto; padding: 16px; }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #888;
+    margin: 16px 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .section-label .icon { font-size: 14px; }
+
+  .news-card {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    transition: box-shadow 0.15s;
+    cursor: default;
+  }
+  .news-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .news-card.pinned { border-left: 3px solid #f39c12; }
+
+  .card-body { flex: 1; min-width: 0; }
+
+  .card-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+
+  .source-badge {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: #eef;
+    color: #445;
+    border-radius: 3px;
+    padding: 1px 5px;
+  }
+
+  .card-time { font-size: 11px; color: #999; }
+
+  .breaking-badge {
+    font-size: 10px;
+    font-weight: 700;
+    background: #c0392b;
+    color: #fff;
+    border-radius: 3px;
+    padding: 1px 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .card-headline {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.45;
+    color: #1a1a1a;
+  }
+
+  .card-summary {
+    font-size: 12px;
+    color: #666;
+    line-height: 1.5;
+    margin-top: 4px;
+  }
+
+  .fav-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 18px;
+    padding: 2px 4px;
+    line-height: 1;
+    opacity: 0.35;
+    transition: opacity 0.15s, transform 0.15s;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .fav-btn:hover { opacity: 0.7; transform: scale(1.15); }
+  .fav-btn.active { opacity: 1; }
+
+  .status-bar {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 28px 20px;
+    text-align: center;
+    color: #888;
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+  .status-bar.error { color: #c0392b; background: #fdf0f0; border-color: #f5c6c6; }
+
+  .spinner {
+    display: inline-block;
+    width: 20px; height: 20px;
+    border: 2px solid #ddd;
+    border-top-color: #555;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .last-updated {
+    font-size: 11px;
+    color: #aaa;
+    text-align: center;
+    padding: 10px 0 4px;
+  }
+
+  .empty-favs {
+    font-size: 13px;
+    color: #bbb;
+    text-align: center;
+    padding: 14px;
+    font-style: italic;
+  }
+
+  .notion-hint {
+    background: #eef2ff;
+    border: 1px solid #c5cef8;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 12px;
+    color: #3730a3;
+    margin-top: 20px;
+    line-height: 1.6;
+  }
+  .notion-hint strong { font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="live-dot" id="live-dot"></div>
+    <div>
+      <h1>Conflicto Irán — Últimas noticias</h1>
+      <div class="subtitle">Actualización automática cada 30 min</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span id="timer-display">—</span>
+    <button id="refresh-btn" onclick="fetchNews()">⟳ Actualizar</button>
+  </div>
+</header>
+
+<div class="api-key-bar" id="api-key-bar">
+  <label>🔑 API Key de Anthropic:</label>
+  <input type="password" id="api-key-input" placeholder="sk-ant-..." autocomplete="off">
+  <button onclick="saveApiKey()">Guardar y cargar</button>
+</div>
+
+<div class="container">
+
+  <div id="favs-section">
+    <div class="section-label"><span class="icon">★</span> Favoritos</div>
+    <div id="favs-list">
+      <div class="empty-favs">Pulsa ☆ en cualquier titular para anclarlo aquí.</div>
+    </div>
+  </div>
+
+  <div class="section-label"><span class="icon">◉</span> Últimas noticias</div>
+  <div id="news-list">
+    <div class="status-bar">Introduce tu API key para comenzar.</div>
+  </div>
+
+  <div class="last-updated" id="last-updated"></div>
+
+  <div class="notion-hint">
+    <strong>Cómo incrustar en Notion:</strong> Despliega este archivo en GitHub Pages, Netlify o Vercel y copia la URL pública. En Notion, escribe <code>/embed</code> y pega la URL. El widget se incrustará como iframe interactivo.
+  </div>
+
+</div>
+
+<script>
+const INTERVAL_MS = 30 * 60 * 1000;
+let apiKey = localStorage.getItem('iran_news_apikey') || '';
+let articles = [];
+let favorites = JSON.parse(localStorage.getItem('iran_news_favs') || '[]');
+let countdown = INTERVAL_MS;
+let timerInterval = null;
+let fetchInterval = null;
+
+function saveApiKey() {
+  const val = document.getElementById('api-key-input').value.trim();
+  if (!val.startsWith('sk-')) {
+    alert('La API key debe empezar por "sk-ant-..."');
+    return;
+  }
+  apiKey = val;
+  localStorage.setItem('iran_news_apikey', apiKey);
+  document.getElementById('api-key-bar').classList.add('hidden');
+  fetchNews();
+  startAutoRefresh();
+}
+
+function startAutoRefresh() {
+  if (fetchInterval) clearInterval(fetchInterval);
+  if (timerInterval) clearInterval(timerInterval);
+  countdown = INTERVAL_MS;
+  fetchInterval = setInterval(() => { fetchNews(); countdown = INTERVAL_MS; }, INTERVAL_MS);
+  timerInterval = setInterval(() => {
+    countdown -= 1000;
+    if (countdown <= 0) countdown = INTERVAL_MS;
+    const m = Math.floor(countdown / 60000);
+    const s = Math.floor((countdown % 60000) / 1000);
+    document.getElementById('timer-display').textContent =
+      `Próxima: ${m}:${s.toString().padStart(2,'0')}`;
+  }, 1000);
+}
+
+async function fetchNews() {
+  const btn = document.getElementById('refresh-btn');
+  const list = document.getElementById('news-list');
+  if (!apiKey) { list.innerHTML = '<div class="status-bar">Introduce tu API key para comenzar.</div>'; return; }
+
+  btn.disabled = true;
+  list.innerHTML = '<div class="status-bar"><span class="spinner"></span>Consultando Anthropic API…</div>';
+  document.getElementById('live-dot').style.background = '#f39c12';
+
+  const prompt = `Eres un servicio de noticias. Genera un JSON con exactamente 10 titulares reales y actuales (fecha aproximada: ${new Date().toLocaleDateString('es-ES', {day:'numeric',month:'long',year:'numeric'})}) sobre el conflicto de Irán (puede incluir: tensiones EEUU-Irán, programa nuclear iraní, conflicto Israel-Irán, sanciones, diplomacia, conflictos regionales relacionados).
+
+Responde ÚNICAMENTE con un array JSON válido, sin texto adicional, sin comillas de bloque, sin markdown. Formato exacto:
+[
+  {
+    "headline": "Titular completo y descriptivo en español",
+    "summary": "Una frase de contexto breve (máx 120 caracteres)",
+    "source": "Nombre del medio (Reuters, AP, El País, BBC, etc.)",
+    "time": "hace X horas",
+    "breaking": true o false
+  }
+]
+
+Si no tienes datos actuales, genera titulares plausibles basados en el estado conocido del conflicto, marcando con "breaking: false". Devuelve solo el JSON.`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1500,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.error?.message || `HTTP ${resp.status}`);
+    }
+
+    const data = await resp.json();
+    const raw = data.content.find(b => b.type === 'text')?.text || '[]';
+    const clean = raw.replace(/```json|```/g, '').trim();
+    articles = JSON.parse(clean);
+
+    renderNews();
+    const now = new Date();
+    document.getElementById('last-updated').textContent =
+      `Última actualización: ${now.toLocaleTimeString('es-ES')}`;
+    document.getElementById('live-dot').style.background = '#27ae60';
+    setTimeout(() => { document.getElementById('live-dot').style.background = '#e74c3c'; }, 2000);
+
+  } catch (e) {
+    list.innerHTML = `<div class="status-bar error">Error: ${e.message}</div>`;
+    document.getElementById('live-dot').style.background = '#e74c3c';
+  }
+
+  btn.disabled = false;
+}
+
+function renderNews() {
+  const list = document.getElementById('news-list');
+  if (!articles.length) { list.innerHTML = '<div class="status-bar">Sin resultados.</div>'; return; }
+  list.innerHTML = articles.map((a, i) => buildCard(a, i, false)).join('');
+  renderFavs();
+}
+
+function renderFavs() {
+  const favList = document.getElementById('favs-list');
+  const pinned = favorites.map(f => {
+    const found = articles.find(a => a.headline === f.headline);
+    return found || f;
+  });
+
+  if (!pinned.length) {
+    favList.innerHTML = '<div class="empty-favs">Pulsa ☆ en cualquier titular para anclarlo aquí.</div>';
+    return;
+  }
+  favList.innerHTML = pinned.map((a, i) => buildCard(a, 'f_' + i, true)).join('');
+}
+
+function buildCard(a, idx, pinned) {
+  const isFav = favorites.some(f => f.headline === a.headline);
+  return `<div class="news-card${pinned ? ' pinned' : ''}" id="card-${idx}">
+    <div class="card-body">
+      <div class="card-meta">
+        <span class="source-badge">${esc(a.source)}</span>
+        <span class="card-time">${esc(a.time)}</span>
+        ${a.breaking ? '<span class="breaking-badge">Urgente</span>' : ''}
+      </div>
+      <div class="card-headline">${esc(a.headline)}</div>
+      ${a.summary ? `<div class="card-summary">${esc(a.summary)}</div>` : ''}
+    </div>
+    <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFav('${esc(a.headline).replace(/'/g,"\\'")}', this)" title="${isFav ? 'Quitar de favoritos' : 'Añadir a favoritos'}">${isFav ? '★' : '☆'}</button>
+  </div>`;
+}
+
+function toggleFav(headline, btn) {
+  const article = articles.find(a => a.headline === headline)
+    || favorites.find(f => f.headline === headline);
+  if (!article) return;
+
+  const idx = favorites.findIndex(f => f.headline === headline);
+  if (idx >= 0) {
+    favorites.splice(idx, 1);
+  } else {
+    favorites.unshift(article);
+  }
+  localStorage.setItem('iran_news_favs', JSON.stringify(favorites));
+  renderNews();
+}
+
+function esc(str) {
+  return String(str || '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+// Init
+if (apiKey) {
+  document.getElementById('api-key-bar').classList.add('hidden');
+  fetchNews();
+  startAutoRefresh();
+} else {
+  renderFavs();
+}
+</script>
+</body>
+</html>
